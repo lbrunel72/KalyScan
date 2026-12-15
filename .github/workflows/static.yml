@@ -1,12 +1,10 @@
 
-# Déploiement de KalyScan sur GitHub Pages
-
-name: Deploy static content to Pages
+name: Deploy KalyScan to GitHub Pages
 
 on:
   push:
-    branches: ["principal"]
-
+    branches:
+      - principal
   workflow_dispatch:
 
 permissions:
@@ -15,7 +13,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
 
 jobs:
@@ -27,17 +25,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Récupérer les fichiers
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configurer GitHub Pages
+      - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Préparer les fichiers de KalyScan
+      - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
           path: './KalyScan'
 
-      - name: Publier KalyScan
+      - name: Deploy website
         id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4
