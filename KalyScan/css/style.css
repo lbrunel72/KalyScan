@@ -1,0 +1,12 @@
+/* Styles personnalisés de KalyScan */
+@keyframes scanLine {
+      0%, 100% { top: 15%; }
+      50% { top: 82%; }
+    }
+    .animate-scan {
+      animation: scanLine 2.4s ease-in-out infinite;
+    }
+    body {
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#10b981" />
+  <title>KalyScan — Scanner Nutritionnel</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="css/style.css" />
+
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex justify-center">
+
+  <!-- Conteneur mobile centré sur PC, plein écran sur téléphone -->
+  <div class="w-full max-w-md bg-white min-h-screen shadow-xl flex flex-col relative pb-20">
+
+    <!-- En-tête -->
+    <header class="bg-emerald-600 text-white px-5 pt-6 pb-5 rounded-b-3xl shadow-md">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-extrabold tracking-tight flex items-center gap-2">
+            <span>🍃</span> KalyScan
+          </h1>
+          <p class="text-emerald-100 text-xs mt-0.5">Scannez, comprenez, mangez mieux</p>
+        </div>
+        <span class="bg-emerald-700/70 text-xs font-semibold px-3 py-1 rounded-full">
+          Open Food Facts
+        </span>
+      </div>
+    </header>
+
+    <!-- CONTENU PRINCIPAL -->
+    <main class="flex-1 p-4 space-y-5">
+
+      <!-- VUE 1 : SCANNER -->
+      <section id="view-scan" class="space-y-4">
+
+        <!-- Zone Caméra / Viseur -->
+        <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-[4/3] flex flex-col items-center justify-center shadow-inner">
+          <video id="camera-video" class="w-full h-full object-cover hidden" playsinline muted></video>
+          
+          <div id="camera-placeholder" class="text-center p-6 text-slate-300 space-y-3">
+            <div class="text-4xl">📷</div>
+            <p class="text-sm font-medium">Activez la caméra pour scanner un code-barres EAN</p>
+            <button onclick="startCamera()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow transition">
+              Activer la caméra
+            </button>
+          </div>
+
+          <!-- Cadre de visée -->
+          <div id="scan-overlay" class="hidden absolute inset-0 pointer-events-none flex items-center justify-center">
+            <div class="w-64 h-36 border-2 border-emerald-400 rounded-xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]">
+              <div class="absolute left-2 right-2 h-0.5 bg-red-500 shadow-[0_0_8px_#ef4444] animate-scan"></div>
+            </div>
+            <button onclick="stopCamera()" class="pointer-events-auto absolute top-3 right-3 bg-black/60 text-white text-xs px-3 py-1.5 rounded-full">
+              Fermer caméra
+            </button>
+          </div>
+        </div>
+
+        <p id="camera-status" class="text-xs text-center text-slate-500 hidden"></p>
+
+        <!-- Saisie manuelle -->
+        <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 space-y-2">
+          <label for="barcode-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500">
+            Ou saisir un code-barres manuellement
+          </label>
+          <div class="flex gap-2">
+            <input id="barcode-input" type="number" inputmode="numeric" placeholder="Ex: 3017620422003"
+              class="flex-1 bg-white border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button onclick="handleManualSearch()" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition">
+              Chercher
+            </button>
+          </div>
+        </div>
+
+        <!-- Produits de démonstration pour présentation -->
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Tests rapides (démo présentation)
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="fetchProduct('3017620422003')" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 bg-white transition">
+              <div class="font-semibold text-xs truncate">🍫 Nutella (400g)</div>
+              <div class="text-[11px] text-slate-400">3017620422003</div>
+            </button>
+            <button onclick="fetchProduct('5449000000996')" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 bg-white transition">
+              <div class="font-semibold text-xs truncate">🥤 Coca-Cola</div>
+              <div class="text-[11px] text-slate-400">5449000000996</div>
+            </button>
+            <button onclick="fetchProduct('3274080005003')" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 bg-white transition">
+              <div class="font-semibold text-xs truncate">💧 Eau Cristaline</div>
+              <div class="text-[11px] text-slate-400">3274080005003</div>
+            </button>
+            <button onclick="fetchProduct('3168930010265')" class="text-left p-2.5 rounded-xl border border-slate-200 hover:border-emerald-400 bg-white transition">
+              <div class="font-semibold text-xs truncate">🥣 Flocons d'avoine</div>
+              <div class="text-[11px] text-slate-400">3168930010265</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Loader -->
+        <div id="loader" class="hidden py-8 text-center space-y-2">
+          <div class="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto"></div>
+          <p class="text-xs text-slate-500 font-medium">Analyse du produit en cours...</p>
+        </div>
+
+        <!-- Message d'erreur -->
+        <div id="error-box" class="hidden bg-red-50 border border-red-200 text-red-700 text-xs p-3.5 rounded-xl"></div>
+
+        <!-- FICHE RÉSULTAT PRODUIT -->
+        <div id="product-card" class="hidden bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden space-y-4 p-4">
+          <div class="flex gap-3.5 items-center">
+            <img id="prod-img" src="" alt="Produit" class="w-20 h-20 object-contain rounded-xl bg-slate-50 border border-slate-100 p-1" />
+            <div class="flex-1 min-w-0">
+              <span id="prod-brand" class="text-[11px] font-bold uppercase text-emerald-600 tracking-wide"></span>
+              <h2 id="prod-name" class="text-base font-extrabold text-slate-900 leading-tight"></h2>
+              <p id="prod-qty" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+          </div>
+
+          <!-- Badges Scores -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+              <div class="text-[10px] font-bold text-slate-400 uppercase mb-1">Nutri-Score</div>
+              <span id="badge-nutri" class="inline-block px-3 py-1 rounded-lg font-black text-white text-sm uppercase">-</span>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+              <div class="text-[10px] font-bold text-slate-400 uppercase mb-1">Groupe NOVA</div>
+              <span id="badge-nova" class="inline-block px-3 py-1 rounded-lg font-black text-white text-sm">-</span>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100">
+              <div class="text-[10px] font-bold text-slate-400 uppercase mb-1">Eco-Score</div>
+              <span id="badge-eco" class="inline-block px-3 py-1 rounded-lg font-black text-white text-sm uppercase">-</span>
+            </div>
+          </div>
+
+          <!-- Repères nutritionnels pour 100g -->
+          <div class="space-y-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Repères pour 100g / 100ml</h3>
+            <div id="nutrients-list" class="divide-y divide-slate-100 text-sm"></div>
+          </div>
+
+          <!-- Ingrédients & Allergènes -->
+          <div class="space-y-1.5 pt-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Ingrédients</h3>
+            <p id="prod-ingredients" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl"></p>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- VUE 2 : HISTORIQUE -->
+      <section id="view-history" class="hidden space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-slate-800">Produits scannés</h2>
+          <button onclick="clearHistory()" class="text-xs text-red-500 font-semibold">Tout effacer</button>
+        </div>
+        <div id="history-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- VUE 3 : À PROPOS (Pédagogie projet) -->
+      <section id="view-about" class="hidden space-y-4 text-sm text-slate-600">
+        <div class="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl space-y-2">
+          <h2 class="font-extrabold text-emerald-900 text-base">À propos de KalyScan</h2>
+          <p class="text-xs leading-relaxed text-emerald-800">
+            Application web mobile développée pour aider les consommateurs à décrypter instantanément la qualité nutritionnelle et environnementale des produits alimentaires.
+          </p>
+        </div>
+        <div class="space-y-2 text-xs">
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+            <strong class="text-slate-800 block mb-1">Nutri-Score (A à E)</strong>
+            Évalue la qualité nutritionnelle pour 100g en équilibrant les nutriments à limiter (sucres, sel, acides gras saturés, calories) et ceux à favoriser (fibres, protéines, fruits et légumes).
+          </div>
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+            <strong class="text-slate-800 block mb-1">Classification NOVA (1 à 4)</strong>
+            Mesure le degré de transformation industrielle de l'aliment (1 = brut, 4 = ultra-transformé).
+          </div>
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-100">
+            <strong class="text-slate-800 block mb-1">Source des données</strong>
+            Données ouvertes et collaboratives issues de l'API publique <strong>Open Food Facts</strong>.
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Barre de navigation inférieure -->
+    <nav class="fixed bottom-0 w-full max-w-md bg-white border-t border-slate-200 flex justify-around py-2.5 px-2 z-20">
+      <button onclick="switchTab('scan')" id="tab-scan" class="flex flex-col items-center text-emerald-600 font-bold text-xs gap-1">
+        <span class="text-lg">📷</span>
+        <span>Scanner</span>
+      </button>
+      <button onclick="switchTab('history')" id="tab-history" class="flex flex-col items-center text-slate-400 font-medium text-xs gap-1">
+        <span class="text-lg">🕒</span>
+        <span>Historique</span>
+      </button>
+      <button onclick="switchTab('about')" id="tab-about" class="flex flex-col items-center text-slate-400 font-medium text-xs gap-1">
+        <span class="text-lg">ℹ️</span>
+        <span>Comprendre</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    let videoStream = null;
+    let scanInterval = null;
+
+    // Navigation entre onglets
+    function switchTab(tab) {
+      ['scan', 'history', 'about'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.add('hidden');
+        const btn = document.getElementById(`tab-${t}  <script src="js/app.js" defer></script>
